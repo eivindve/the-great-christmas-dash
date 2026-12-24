@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#07182b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Christmas Dash">
+  <meta name="description" content="Help Rudolph build the biggest reindeer team and save Christmas!">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>The Great Christmas Dash</title>
+</head>
+<body>
+  <main id="game-shell">
+    <canvas id="game" aria-label="The Great Christmas Dash game"></canvas>
+
+    <header id="hud" class="hidden" aria-live="polite">
+      <div class="hud-top">
+        <div class="hud-pill"><span>★</span><strong id="score">0</strong><small>SCORE</small></div>
+        <div class="hud-pill"><span>🦌</span><strong id="herd">1</strong><small>HERD</small></div>
+        <div class="hud-pill"><span>🎁</span><strong id="gifts">0</strong><small>GIFTS</small></div>
+      </div>
+      <div class="hud-bottom">
+        <div class="phase" id="phase">RUDOLPH'S RUN</div>
+        <div class="distance" id="distance">0 m</div>
+      </div>
+      <div id="boost-meter" class="boost-meter"><div id="boost-fill"></div></div>
+    </header>
+
+    <section id="start-screen" class="screen">
+      <div class="eyebrow">A PIXEL CHRISTMAS ADVENTURE</div>
+      <h1>THE GREAT<br><span>CHRISTMAS</span><br>DASH</h1>
+      <div class="rudolph-badge">🦌</div>
+      <p>Build your herd. Power up. Save Christmas!</p>
+      <div class="howto"><span>👆</span> SWIPE LEFT & RIGHT TO RUN</div>
+      <button id="start-button" class="primary-button">LET'S DASH!</button>
+      <div class="tiny-note">A little holiday chaos starts here</div>
+    </section>
+
+    <section id="gameover-screen" class="screen hidden">
+      <div class="eyebrow">THE NORTH POLE REPORTS...</div>
+      <h2>RUN COMPLETE!</h2>
+      <p id="final-message">The sleigh team needs a snack break.</p>
+      <div class="result-grid">
+        <div><strong id="final-score">0</strong><small>SCORE</small></div>
+        <div><strong id="final-distance">0 m</strong><small>DISTANCE</small></div>
+        <div><strong id="final-gifts">0</strong><small>GIFTS</small></div>
+        <div><strong id="final-herd">0</strong><small>BIGGEST HERD</small></div>
+      </div>
+      <div id="record-message" class="record-message"></div>
+      <button id="restart-button" class="primary-button">RUN IT BACK!</button>
+      <button id="home-button" class="secondary-button">MAIN MENU</button>
+    </section>
+
+    <button id="pause-button" class="pause-button hidden" aria-label="Pause game">Ⅱ</button>
+    <section id="pause-screen" class="screen hidden">
+      <div class="eyebrow">CATCH YOUR BREATH</div>
+      <h2>PAUSED</h2>
+      <button id="resume-button" class="primary-button">KEEP RUNNING</button>
+      <button id="quit-button" class="secondary-button">END RUN</button>
+    </section>
+
+    <div id="toast" class="toast" aria-live="polite"></div>
+  </main>
+  <script src="./game.js"></script>
+  <script>
+    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./service-worker.js").catch(() => {}));
+    }
+  </script>
+</body>
+</html>
