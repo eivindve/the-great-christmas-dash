@@ -22,12 +22,17 @@
       <div class="hud-top">
         <div class="hud-pill"><span>★</span><strong id="score">0</strong><small>SCORE</small></div>
         <div class="hud-pill"><span>🦌</span><strong id="herd">1</strong><small>HERD</small></div>
+        <div class="hud-pill"><span>🥕</span><strong id="food">12</strong><small>FOOD</small></div>
         <div class="hud-pill"><span>🎁</span><strong id="gifts">0</strong><small>GIFTS</small></div>
       </div>
       <div class="hud-bottom">
         <div class="phase" id="phase">RUDOLPH'S RUN</div>
-        <div class="distance" id="distance">0 m</div>
+        <div class="distance" id="time">0:00</div>
       </div>
+      <div id="objective" class="objective">Carrots 0/3</div>
+      <div class="resource-label">FOOD SUPPLY</div>
+      <div class="food-meter"><div id="food-fill"></div></div>
+      <div class="resource-label boost-label">BOOST SHIELD</div>
       <div id="boost-meter" class="boost-meter"><div id="boost-fill"></div></div>
     </header>
 
@@ -35,7 +40,7 @@
       <div class="eyebrow">A PIXEL CHRISTMAS ADVENTURE</div>
       <h1>THE GREAT<br><span>CHRISTMAS</span><br>DASH</h1>
       <div class="rudolph-badge">🦌</div>
-      <p>Build your herd. Power up. Save Christmas!</p>
+      <p>Feed Rudolph, build your team, and deliver five presents!</p>
       <div class="howto"><span>👆</span> SWIPE LEFT & RIGHT TO RUN</div>
       <button id="start-button" class="primary-button">LET'S DASH!</button>
       <div class="tiny-note">A little holiday chaos starts here</div>
@@ -43,11 +48,11 @@
 
     <section id="gameover-screen" class="screen hidden">
       <div class="eyebrow">THE NORTH POLE REPORTS...</div>
-      <h2>RUN COMPLETE!</h2>
+      <h2 id="result-title">RUN OVER</h2>
       <p id="final-message">The sleigh team needs a snack break.</p>
       <div class="result-grid">
         <div><strong id="final-score">0</strong><small>SCORE</small></div>
-        <div><strong id="final-distance">0 m</strong><small>DISTANCE</small></div>
+        <div><strong id="final-time">0:00</strong><small>TIME</small></div>
         <div><strong id="final-gifts">0</strong><small>GIFTS</small></div>
         <div><strong id="final-herd">0</strong><small>BIGGEST HERD</small></div>
       </div>

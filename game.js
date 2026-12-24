@@ -13,14 +13,21 @@
   let gifts = 0;
   let herd = 1;
   let biggestHerd = 1;
+  let food = 12;
+  let carrotsCollected = 0;
+  let hasSleigh = false;
+  let hasSanta = false;
   let speed = 210;
   let spawnTimer = 0;
   let sceneryTimer = 0;
   let shake = 0;
   let boostTime = 0;
   let invulnerable = 0;
+  let starvationTimer = 7;
+  let deliveryTimer = 0;
   let toastTimer = 0;
   let bestScore = Number(localStorage.getItem("gcd-best-score") || 0);
+  let bestTime = Number(localStorage.getItem("gcd-best-time") || 0);
   let playerX = W / 2;
   let targetX = W / 2;
   let entities = [];
@@ -37,6 +44,10 @@
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a,b) => a + Math.random() * (b-a);
+  const formatTime = seconds => {
+    const total = Math.floor(seconds);
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  };
 
   function resize() {
     const rect = canvas.getBoundingClientRect();
@@ -69,7 +80,9 @@
 
   function resetGame() {
     elapsed=0; distance=0; score=0; gifts=0; herd=1; biggestHerd=1;
+    food=12; carrotsCollected=0; hasSleigh=false; hasSanta=false;
     speed=210; spawnTimer=.7; sceneryTimer=0; shake=0; boostTime=0; invulnerable=0;
+    starvationTimer=7; deliveryTimer=0;
     playerX=W/2; targetX=W/2; entities=[]; trail=[];
     state="playing";
     screens.start.classList.add("hidden");
@@ -81,18 +94,31 @@
   }
 
   function phaseName() {
-    if (gifts >= 1) return "GIFT DELIVERY";
-    if (herd >= 12) return "SANTA'S SLEIGH";
-    if (herd >= 6) return "BUILD THE TEAM";
-    return "RUDOLPH'S RUN";
+    if (gifts >= 5) return "DELIVER THE GIFTS";
+    if (hasSanta) return "COLLECT PRESENTS";
+    if (hasSleigh) return "FIND SANTA";
+    if (herd >= 6) return "FIND THE SLEIGH";
+    if (carrotsCollected >= 3) return "BUILD THE TEAM";
+    return "FEED RUDOLPH";
+  }
+  function objectiveText() {
+    if (gifts >= 5) return "The house is ahead! Deliver the presents!";
+    if (hasSanta) return `Presents ${gifts}/5`;
+    if (hasSleigh) return "Find Santa for the sleigh";
+    if (herd >= 6) return "Find the rare sleigh";
+    if (carrotsCollected >= 3) return `Reindeer ${herd}/6`;
+    return `Carrots ${carrotsCollected}/3`;
   }
   function updateHud() {
     $("score").textContent=score.toLocaleString();
     $("herd").textContent=herd;
     $("gifts").textContent=gifts;
-    $("distance").textContent=`${Math.floor(distance)} m`;
+    $("food").textContent=Math.ceil(food);
+    $("time").textContent=formatTime(elapsed);
     $("phase").textContent=phaseName();
-    $("boost-fill").style.width=`${clamp(boostTime/4,0,1)*100}%`;
+    $("objective").textContent=objectiveText();
+    $("food-fill").style.width=`${clamp(food/36,0,1)*100}%`;
+    $("boost-fill").style.width=`${clamp(boostTime/5,0,1)*100}%`;
   }
   function showToast(message) {
     $("toast").textContent=message;
@@ -104,20 +130,15 @@
     const x=rand(40,350);
     const r=Math.random();
     let type;
-    // As the team grows, the North Pole's bigger Christmas items begin to appear.
-    if (r < .24) type="carrot";
-    else if (r < .39) type="reindeer";
-    else if (r < .52) type="tree";
-    else if (r < .64) type="snowman";
-    else if (r < .73) type="bell";
-    else if (r < .80) type="rocket";
-    else if (herd >= 6 && r < .88) type="sleigh";
-    else if (herd >= 12 && r < .95) type="santa";
-    else if (herd >= 18) type="gift";
-    else type=Math.random()<.5?"carrot":"tree";
-
-    // Keep gift drops available once unlocked, even when random rolls are unlucky.
-    if (herd >= 18 && gifts < 1 && elapsed > 30 && Math.random()<.24) type="gift";
+    if (r < .19) type=Math.random()<.55?"tree":"snowman";
+    else if (r < .50) type="carrot";
+    else if (r < .60) type="bell";
+    else if (r < .66) type="rocket";
+    else if (carrotsCollected >= 3 && herd < 6 && r < .88) type="reindeer";
+    else if (herd >= 6 && !hasSleigh && r < .73) type="sleigh";
+    else if (hasSleigh && !hasSanta && r < .80) type="santa";
+    else if (hasSanta && gifts < 5 && r < .86) type="gift";
+    else type=Math.random()<.55?"carrot":"tree";
     entities.push({type,x,y:-45,phase:rand(0,6.28),taken:false});
   }
 
@@ -283,34 +304,40 @@
     e.taken=true;
     switch(e.type){
       case "carrot":
-        score+=35; showToast("+ CARROT POWER");
+        carrotsCollected++;
+        food=Math.min(36,food+12);
+        starvationTimer=7;
+        score+=35;
+        showToast("CARROTS! FOOD +12");
         break;
       case "reindeer":
-        herd++; biggestHerd=Math.max(biggestHerd,herd); score+=100;
-        showToast("A NEW FRIEND JOINS!");
+        if(herd<6){
+          herd++; biggestHerd=Math.max(biggestHerd,herd); score+=100;
+          showToast(`A NEW FRIEND! ${herd}/6`);
+        }
         break;
       case "bell":
         score+=150; showToast("JINGLE BONUS +150");
         break;
       case "rocket":
-        boostTime=4.5; score+=75; showToast("ROCKET BOOST!!");
+        boostTime=5; score+=75; showToast("BOOST SHIELD! HAZARDS CAN'T HURT");
         break;
       case "sleigh":
-        score+=250; showToast("SLEIGH UNLOCKED!");
+        hasSleigh=true; score+=250; showToast("SLEIGH FOUND! FIND SANTA!");
         break;
       case "santa":
-        score+=500; showToast("SANTA IS ON BOARD!");
+        hasSanta=true; score+=500; showToast("SANTA IS ON BOARD!");
         break;
       case "gift":
-        gifts++; score+=300; showToast("CHRISTMAS GIFT +300");
+        gifts++; score+=300; showToast(`PRESENT ${gifts}/5`);
+        if(gifts>=5)startDelivery();
         break;
       case "tree":
       case "snowman":
-        if(invulnerable<=0){
-          const loss=e.type==="tree"?Math.min(3,herd):1;
-          herd=Math.max(0,herd-loss);
+        if(invulnerable<=0 && boostTime<=0){
+          herd=Math.max(0,herd-1);
           shake=12; invulnerable=1.0;
-          showToast(e.type==="tree" ? `TREE CRASH! -${loss} REINDEER` : "SNOWMAN! -1 REINDEER");
+          showToast(e.type==="tree" ? "TREE CRASH! -1 REINDEER" : "SNOWMAN! -1 REINDEER");
           if(herd<=0) endGame();
         }
         break;
@@ -322,21 +349,34 @@
     if(state!=="playing")return;
     elapsed+=dt;
     distance+=speed*dt/28;
-    speed=Math.min(520,210+elapsed*5.2);
-    if(boostTime>0){boostTime=Math.max(0,boostTime-dt);speed=Math.min(680,speed+210);}
+    speed=Math.min(440,205+elapsed*2.1);
+    if(boostTime>0)boostTime=Math.max(0,boostTime-dt);
     if(invulnerable>0)invulnerable-=dt;
+    const previousFood=food;
+    if(boostTime<=0)food=Math.max(0,food-(.2+herd*.28)*dt);
+    if(food<=0 && previousFood>0)showToast("FOOD EMPTY! FIND CARROTS!");
+    if(food<=0){
+      starvationTimer-=dt;
+      if(starvationTimer<=0){
+        herd=Math.max(0,herd-1);
+        starvationTimer=7;
+        showToast("OUT OF FOOD! -1 REINDEER");
+        if(herd<=0)endGame();
+      }
+    }else starvationTimer=7;
+    if(state!=="playing")return;
     if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$("toast").classList.remove("show");}
     if(shake>0)shake=Math.max(0,shake-35*dt);
     playerX += (targetX-playerX)*Math.min(1,dt*8);
     playerX=clamp(playerX,30,360);
     spawnTimer-=dt;
-    if(spawnTimer<=0){spawnEntity();spawnTimer=Math.max(.38,rand(.72,1.05)-elapsed*.004);}
-    const effectiveSpeed=speed*(boostTime>0?1.08:1);
+    if(spawnTimer<=0){spawnEntity();spawnTimer=Math.max(.42,rand(.88,1.12)-elapsed*.0035);}
     for(const e of entities){
-      e.y+=effectiveSpeed*dt;
+      e.y+=speed*dt;
       const dx=Math.abs(e.x-playerX);
       const dy=Math.abs(e.y-680);
       if(!e.taken && dx<27 && dy<31) collectEntity(e);
+      if(state!=="playing")break;
     }
     entities=entities.filter(e=>e.y<H+60&&!e.taken);
     for(let i=0;i<herd;i++){
@@ -349,10 +389,22 @@
     updateHud();
   }
 
+  function updateDelivery(dt) {
+    deliveryTimer+=dt;
+    elapsed+=dt;
+    if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$("toast").classList.remove("show");}
+    if(deliveryTimer>=3.2)endGame(true);
+  }
+
   function drawGame(dt=0) {
     ctx.save();
     if(shake>0)ctx.translate(rand(-shake,shake),rand(-shake/2,shake/2));
     drawBackground(dt);
+    if(state==="delivering"){
+      drawDeliveryScene();
+      ctx.restore();
+      return;
+    }
     // Draw entities from far to near.
     entities.slice().sort((a,b)=>a.y-b.y).forEach(drawEntity);
     // Reindeer herd trails behind Rudolph.
@@ -381,18 +433,45 @@
     ctx.restore();
   }
 
-  function endGame() {
+  function drawDeliveryScene() {
+    ctx.fillStyle="#06172b88";ctx.fillRect(0,0,W,H);
+    pixelRect(85,456,220,175,"#d9e9e4");
+    pixelRect(68,448,254,18,"#fff7dc");
+    ctx.fillStyle="#9b4b46";ctx.beginPath();ctx.moveTo(68,450);ctx.lineTo(195,350);ctx.lineTo(322,450);ctx.closePath();ctx.fill();
+    pixelRect(226,365,38,78,"#733d39");
+    pixelRect(231,357,28,10,"#d5d7cf");
+    pixelRect(112,487,45,52,"#6bb6d3");pixelRect(117,492,35,42,"#bdefff");
+    pixelRect(235,520,45,111,"#70483d");
+    pixelRect(105,631,180,9,"#fff7dc");
+    const climb=Math.min(deliveryTimer,2.4);
+    drawSanta(245,413-climb*18,.8);
+    drawText("SANTA IS DELIVERING!",W/2,690,14,"#ffe27a");
+  }
+
+  function startDelivery() {
     if(state!=="playing")return;
+    state="delivering";
+    entities=[];
+    deliveryTimer=0;
+    $("hud").classList.add("hidden");
+    $("pause-button").classList.add("hidden");
+    showToast("THE HOUSE IS HERE!");
+  }
+
+  function endGame(won=false) {
+    if(state!=="playing" && state!=="delivering")return;
     state="over";
     $("hud").classList.add("hidden");$("pause-button").classList.add("hidden");
-    const newRecord=score>bestScore;
-    if(newRecord){bestScore=score;localStorage.setItem("gcd-best-score",String(bestScore));}
+    const newRecord=won && (!bestTime || elapsed<bestTime);
+    if(newRecord){bestTime=elapsed;localStorage.setItem("gcd-best-time",String(bestTime));}
+    if(score>bestScore){bestScore=score;localStorage.setItem("gcd-best-score",String(bestScore));}
+    $("result-title").textContent=won?"DELIVERY COMPLETE!":"RUN OVER";
     $("final-score").textContent=score.toLocaleString();
-    $("final-distance").textContent=`${Math.floor(distance)} m`;
     $("final-gifts").textContent=gifts;
     $("final-herd").textContent=biggestHerd;
-    $("final-message").textContent=herd<=0?"The herd needs a warm cocoa break.":"The North Pole says: nice running!";
-    $("record-message").textContent=newRecord?"★ NEW PERSONAL BEST! ★":`BEST SCORE: ${bestScore.toLocaleString()}`;
+    $("final-time").textContent=formatTime(elapsed);
+    $("final-message").textContent=won?"Santa delivered all five presents down the chimney!":herd<=0?"The herd needs a warm cocoa break.":"The North Pole says: nice running!";
+    $("record-message").textContent=newRecord?"★ NEW BEST DELIVERY TIME! ★":won && bestTime?`BEST TIME: ${formatTime(bestTime)}`:`BEST SCORE: ${bestScore.toLocaleString()}`;
     screens.over.classList.remove("hidden");
   }
 
@@ -436,6 +515,7 @@
     const dt=Math.min(.04,(now-lastTime)/1000||0);
     lastTime=now;
     if(state==="playing")update(dt);
+    else if(state==="delivering")updateDelivery(dt);
     drawGame(dt);
     requestAnimationFrame(frame);
   }
